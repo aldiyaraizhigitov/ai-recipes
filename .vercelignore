@@ -1,0 +1,6 @@
+# Что не загружать на Vercel
+.env*
+homework/
+.next/
+node_modules/
+.claude/

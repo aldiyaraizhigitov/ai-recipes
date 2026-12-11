@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI-повар — что приготовить из того, что есть дома?
 
-## Getting Started
+**Сайт:** https://ai-recipes-nine.vercel.app
 
-First, run the development server:
+Отметь продукты из холодильника, выбери кухню, время и ограничения, и искусственный интеллект (Google Gemini) предложит 3 рецепта с понятными шагами.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Учебный проект курса «Вайбкодинг с Claude Code», Этап 1–2. Автор: Айжигитов Алдияр.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Что умеет
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Выбор продуктов: поиск, свои продукты, выбор запоминается в браузере.
+- Фильтры: кухня, время (15/30/60 мин), порции (1–6), «без мяса / без молочного / без глютена / халал», сложность.
+- Карточка рецепта: калории и БЖУ на порцию, список «Докупить», ингредиенты, шаги с таймерами.
+- Режим «Готовлю»: шаги по одному на весь экран, крупный шрифт, экран не гаснет.
+- Избранное, «Поделиться» ссылкой на рецепт, копирование текста.
+- Языки интерфейса и рецептов: русский, казахский, английский.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Стек
 
-## Learn More
+- [Next.js](https://nextjs.org) (App Router) + TypeScript + Tailwind CSS
+- Google Gemini через пакет `@google/genai` (только на сервере, в `src/app/api/generate/route.ts`)
+- Хостинг: Vercel
 
-To learn more about Next.js, take a look at the following resources:
+## Как запустить у себя
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Установи Node.js 20+ и выполни `npm install`.
+2. Получи бесплатный ключ Gemini на https://aistudio.google.com/apikey.
+3. Создай файл `.env.local` в корне проекта со строкой `GEMINI_API_KEY=твой_ключ`. Этот файл не попадает в git.
+4. Запусти `npm run dev` и открой http://localhost:3000.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Структура
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Путь | Что там |
+|---|---|
+| `src/app/page.tsx` | Главная страница |
+| `src/app/app/page.tsx` | Выбор продуктов и рецепты |
+| `src/app/favorites/page.tsx` | Избранное |
+| `src/app/recipe/page.tsx` | Рецепт по ссылке «Поделиться» |
+| `src/app/api/generate/route.ts` | Сервер: запрос к Gemini |
+| `src/components/` | Карточка рецепта, режим «Готовлю», таймер, шапка |
+| `src/lib/` | Тексты на 3 языках, хранилище в браузере, работа с рецептом |
+| `BUILD_LOG.md` | Дневник сборки: промпты, изменения, как проверить |
