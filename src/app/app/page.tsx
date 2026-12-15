@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RecipeCard } from "@/components/RecipeCard";
 import { TopBar } from "@/components/TopBar";
-import { CUISINES, EXCLUDES, LEVELS, PRODUCTS } from "@/lib/i18n";
+import { CUISINES, DIETS, EXCLUDES, LEVELS, PRODUCTS } from "@/lib/i18n";
 import type { Recipe } from "@/lib/recipe";
 import { useLang, usePersistent } from "@/lib/store";
 
@@ -21,6 +21,7 @@ type Prefs = {
   servings: number;
   exclude: string[];
   level: string;
+  diet: string; // уровень диетичности: any / light / diet / strict
 };
 
 // Значения по умолчанию объявлены вне компонента — так хранилище работает стабильно.
@@ -32,6 +33,7 @@ const DEFAULT_PREFS: Prefs = {
   servings: 2,
   exclude: [],
   level: "normal",
+  diet: "any",
 };
 const NO_RECIPES: Recipe[] = [];
 
@@ -116,6 +118,7 @@ export default function CookPage() {
           servings: prefs.servings,
           exclude: prefs.exclude,
           level: prefs.level,
+          diet: prefs.diet,
         }),
         // Страховка: дольше 70 секунд не ждём.
         signal: AbortSignal.timeout(70_000),
@@ -238,6 +241,20 @@ export default function CookPage() {
           {CUISINES.map((c) => (
             <button key={c.key} type="button" onClick={() => update({ cuisine: c.key })} aria-pressed={prefs.cuisine === c.key} className={chip(prefs.cuisine === c.key)}>
               {c.name[lang]}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 2б. Калорийность: насколько диетическим должно быть блюдо */}
+      <section className="mt-8">
+        <SectionTitle>{t.diet}</SectionTitle>
+        <div className="mt-3 flex flex-wrap gap-2.5">
+          {DIETS.map((d) => (
+            <button key={d.key} type="button" onClick={() => update({ diet: d.key })} aria-pressed={prefs.diet === d.key} className={chip(prefs.diet === d.key)}>
+              {d.icon && <span aria-hidden className="mr-1.5">{d.icon}</span>}
+              {d.name[lang]}
+              {d.maxKcal !== null && <span className="ml-1.5 opacity-70">· {t.upToKcal(d.maxKcal)}</span>}
             </button>
           ))}
         </div>

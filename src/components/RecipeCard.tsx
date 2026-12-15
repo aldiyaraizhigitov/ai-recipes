@@ -3,9 +3,9 @@
 // Карточка рецепта: заголовок, КБЖУ, что докупить, ингредиенты, шаги с таймерами
 // и кнопки «В избранное», «Готовлю», «Поделиться», «Скопировать».
 import { useState } from "react";
-import type { Dict } from "@/lib/i18n";
+import { dietOf, type Dict } from "@/lib/i18n";
 import { recipeId, recipeShareUrl, recipeToText, stepMinutes, type Recipe } from "@/lib/recipe";
-import { usePersistent } from "@/lib/store";
+import { useLang, usePersistent } from "@/lib/store";
 import { CookMode } from "./CookMode";
 import { StepTimer } from "./StepTimer";
 
@@ -67,6 +67,8 @@ export function RecipeCard({
   }
 
   const n = recipe.nutrition;
+  const { lang } = useLang();
+  const diet = dietOf(n?.kcal); // уровень диетичности по калориям порции
   const action = "rounded-full border border-line px-4 py-2 text-sm transition hover:border-foreground";
 
   return (
@@ -85,6 +87,11 @@ export function RecipeCard({
           <span className="mt-1 block text-sm text-muted">
             ⏱ {recipe.timeMinutes} {t.min} · {recipe.difficulty}
             {n && ` · ${n.kcal} ${t.kcal}`}
+            {diet && (
+              <span className="ml-2 inline-block rounded-full bg-line/60 px-2 py-0.5 text-xs text-foreground">
+                {diet.icon} {diet.name[lang]}
+              </span>
+            )}
           </span>
         </span>
         <span aria-hidden className={`mt-1 text-muted transition-transform ${open ? "rotate-180" : ""}`}>

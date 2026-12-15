@@ -47,6 +47,20 @@ export const LEVELS: { key: string; name: Names }[] = [
   { key: "wow", name: { ru: "удивить", kk: "таңқалдыру", en: "impress" } },
 ];
 
+// Уровни диетичности: граница — калории на 1 порцию. Те же числа стоят на сервере (route.ts).
+export const DIETS: { key: string; maxKcal: number | null; icon: string; name: Names }[] = [
+  { key: "any", maxKcal: null, icon: "", name: { ru: "любая", kk: "кез келген", en: "any" } },
+  { key: "light", maxKcal: 500, icon: "🌿", name: { ru: "лёгкое", kk: "жеңіл", en: "light" } },
+  { key: "diet", maxKcal: 350, icon: "🥗", name: { ru: "диетическое", kk: "диеталық", en: "diet" } },
+  { key: "strict", maxKcal: 250, icon: "🥒", name: { ru: "строгая диета", kk: "қатаң диета", en: "strict diet" } },
+];
+
+/** Уровень диетичности готового блюда по его калориям (самый строгий, в который оно помещается). */
+export function dietOf(kcal: number | undefined) {
+  if (typeof kcal !== "number" || kcal <= 0) return null;
+  return [...DIETS].reverse().find((d) => d.maxKcal !== null && kcal <= d.maxKcal) ?? null;
+}
+
 const ru = {
   brand: "AI-повар",
   back: "← AI-повар",
@@ -74,6 +88,8 @@ const ru = {
   cuisine: "Кухня",
   without: "Ограничения",
   level: "Сложность",
+  diet: "Калорийность на порцию",
+  upToKcal: (n: number) => `до ${n} ккал`,
   time: "Время, до",
   min: "мин",
   servings: "Порции",
@@ -159,6 +175,8 @@ const kk: Dict = {
   cuisine: "Асхана",
   without: "Шектеулер",
   level: "Күрделілік",
+  diet: "Бір порцияның калориясы",
+  upToKcal: (n: number) => `${n} ккал дейін`,
   time: "Уақыт, дейін",
   min: "мин",
   servings: "Порция",
@@ -238,6 +256,8 @@ const en: Dict = {
   cuisine: "Cuisine",
   without: "Diet",
   level: "Difficulty",
+  diet: "Calories per serving",
+  upToKcal: (n: number) => `up to ${n} kcal`,
   time: "Time, up to",
   min: "min",
   servings: "Servings",

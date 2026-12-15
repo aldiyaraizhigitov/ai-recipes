@@ -42,6 +42,18 @@ const LEVELS: Record<string, string> = {
   normal: "",
   wow: "Рецепты интересные и праздничные, можно чуть сложнее, чтобы удивить гостей.",
 };
+// Уровни диетичности: предел калорий на 1 порцию (те же числа — в src/lib/i18n.ts, DIETS).
+const DIETS: Record<string, { maxKcal: number; how: string }> = {
+  light: { maxKcal: 500, how: "Блюда лёгкие: меньше масла и жирных соусов." },
+  diet: {
+    maxKcal: 350,
+    how: "Блюда диетические: нежирный белок и овощи, готовь на пару, запекай, туши или вари; минимум масла, без жарки во фритюре.",
+  },
+  strict: {
+    maxKcal: 250,
+    how: "Строгая диета: основа — овощи и нежирный белок, почти без масла, без сахара, мучного и жареного; порции умеренные.",
+  },
+};
 
 // Форма ответа, которую мы просим у Gemini (JSON Schema).
 const recipeSchema = {
@@ -137,6 +149,7 @@ export async function POST(request: Request) {
     ? body.exclude.map((e) => EXCLUDE[clean(e, 20)]).filter(Boolean)
     : [];
   const level = LEVELS[clean(body.level, 10)] ?? "";
+  const diet = DIETS[clean(body.diet, 10)]; // undefined = «любая»
 
   if (products.length < 2) {
     return fail("few_products", "Выбери хотя бы 2 продукта.", 400);
@@ -149,6 +162,9 @@ export async function POST(request: Request) {
     `Кухня: ${cuisine}. Максимальное время готовки: ${time} минут. Порций: ${servings}.`,
     exclude.length > 0 ? `Ограничения (строго соблюдай): ${exclude.join("; ")}.` : "",
     level,
+    diet
+      ? `Калорийность (строго соблюдай): не больше ${diet.maxKcal} ккал на 1 порцию у КАЖДОГО рецепта. ${diet.how}`
+      : "",
     "Количество ингредиентов рассчитай на это число порций. В ингредиентах указывай количество.",
     "Старайся использовать то, что есть. Если без продукта не обойтись — добавь его и укажи в toBuy.",
     "В toBuy — только то, чего НЕТ в списке продуктов. Продукт из списка в другой форме (курица = куриная грудка) — это не покупка.",
