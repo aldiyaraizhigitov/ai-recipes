@@ -95,6 +95,12 @@ const recipeSchema = {
   required: ["recipes"],
 };
 
+// Та же схема, но с нужным числом рецептов (3 обычно, 1 для «Другой вариант»).
+function schemaFor(count: number) {
+  const recipes = { ...recipeSchema.properties.recipes, minItems: count, maxItems: count };
+  return { ...recipeSchema, properties: { recipes } };
+}
+
 function clean(value: unknown, maxLength: number): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
@@ -150,6 +156,11 @@ export async function POST(request: Request) {
     : [];
   const level = LEVELS[clean(body.level, 10)] ?? "";
   const diet = DIETS[clean(body.diet, 10)]; // undefined = «любая»
+  // «Другой вариант»: просим 1 рецепт вместо 3 и не повторяем блюда, которые уже на экране.
+  const count = body.count === 1 ? 1 : 3;
+  const avoid = Array.isArray(body.avoid)
+    ? body.avoid.map((a) => clean(a, 80)).filter(Boolean).slice(0, 10)
+    : [];
 
   if (products.length < 2) {
     return fail("few_products", "Выбери хотя бы 2 продукта.", 400);
@@ -157,7 +168,8 @@ export async function POST(request: Request) {
 
   // 2. Собираем промпт для Gemini.
   const prompt = [
-    `Ты — домашний повар. Придумай ровно 3 разных рецепта. Весь ответ — на ${language} языке.`,
+    `Ты — домашний повар. Придумай ровно ${count === 1 ? "1 рецепт" : "3 разных рецепта"}. Весь ответ — на ${language} языке.`,
+    avoid.length > 0 ? `Не повторяй эти блюда, придумай что-то заметно другое: ${avoid.join("; ")}.` : "",
     `Продукты, которые есть: ${products.join(", ")}.`,
     `Кухня: ${cuisine}. Максимальное время готовки: ${time} минут. Порций: ${servings}.`,
     exclude.length > 0 ? `Ограничения (строго соблюдай): ${exclude.join("; ")}.` : "",
@@ -192,7 +204,7 @@ export async function POST(request: Request) {
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          responseJsonSchema: recipeSchema,
+          responseJsonSchema: schemaFor(count),
           abortSignal: AbortSignal.timeout(timeLeft),
         },
       });
@@ -201,7 +213,7 @@ export async function POST(request: Request) {
       if (!Array.isArray(data.recipes) || data.recipes.length === 0) {
         throw new Error("Gemini вернул пустой ответ");
       }
-      return Response.json({ recipes: data.recipes.map((r: { toBuy?: unknown }) => ({ ...r, toBuy: notAtHome(r.toBuy, products) })), model });
+      return Response.json({ recipes: data.recipes.slice(0, count).map((r: { toBuy?: unknown }) => ({ ...r, toBuy: notAtHome(r.toBuy, products) })), model });
     } catch (error) {
       lastError = error;
       console.warn(

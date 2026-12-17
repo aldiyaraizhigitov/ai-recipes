@@ -56,6 +56,9 @@ export default function CookPage() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const [loading, setLoading] = useState(false);
   const [errorCode, setErrorCode] = useState("");
+  // «Другой вариант»: какая карточка сейчас меняется и ошибка именно этой карточки.
+  const [replacingIndex, setReplacingIndex] = useState<number | null>(null);
+  const [replaceError, setReplaceError] = useState<{ index: number; code: string } | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const update = (patch: Partial<Prefs>) => setPrefs((prev) => ({ ...DEFAULT_PREFS, ...prev, ...patch }));
@@ -68,7 +71,7 @@ export default function CookPage() {
     ...prefs.custom.filter((c) => c.on).map((c) => c.name),
   ];
   const missing = Math.max(0, MIN_PRODUCTS - chosenNames.length);
-  const canSubmit = missing === 0 && !loading;
+  const canSubmit = missing === 0 && !loading && replacingIndex === null;
 
   // Поиск: показываем только подходящие продукты.
   const q = query.trim().toLowerCase();
@@ -100,29 +103,58 @@ export default function CookPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  // Запрос к нашему серверу со всеми выбранными настройками. extra — добавки для «Другой вариант».
+  function askServer(extra: Record<string, unknown> = {}) {
+    return fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        products: chosenNames,
+        lang,
+        cuisine: prefs.cuisine,
+        time: prefs.time,
+        servings: prefs.servings,
+        exclude: prefs.exclude,
+        level: prefs.level,
+        diet: prefs.diet,
+        ...extra,
+      }),
+      // Страховка: дольше 70 секунд не ждём.
+      signal: AbortSignal.timeout(70_000),
+    });
+  }
+
+  // Заменяем один рецепт на новый, два других остаются на месте.
+  async function replaceOne(index: number) {
+    if (loading || replacingIndex !== null) return;
+    setReplacingIndex(index);
+    setReplaceError(null);
+    try {
+      const res = await askServer({ count: 1, avoid: recipes.map((r) => r.title) });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.recipes) || data.recipes.length === 0) {
+        setReplaceError({ index, code: data.code || "failed" });
+        return;
+      }
+      const fresh: Recipe = { ...data.recipes[0], servings: prefs.servings };
+      setRecipes((prev) => prev.map((r, i) => (i === index ? fresh : r)));
+      setOpenIndex(index);
+    } catch (e) {
+      setReplaceError({ index, code: e instanceof DOMException && e.name === "TimeoutError" ? "timeout" : "network" });
+    } finally {
+      setReplacingIndex(null);
+    }
+  }
+
   async function generate() {
     if (!canSubmit) return;
     setLoading(true);
     setErrorCode("");
+    setReplaceError(null);
     setRecipes(NO_RECIPES);
     setOpenIndex(null);
     try {
-      const res = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          products: chosenNames,
-          lang,
-          cuisine: prefs.cuisine,
-          time: prefs.time,
-          servings: prefs.servings,
-          exclude: prefs.exclude,
-          level: prefs.level,
-          diet: prefs.diet,
-        }),
-        // Страховка: дольше 70 секунд не ждём.
-        signal: AbortSignal.timeout(70_000),
-      });
+      const res = await askServer();
       const data = await res.json();
       if (!res.ok) {
         setErrorCode(data.code || "failed");
@@ -347,6 +379,9 @@ export default function CookPage() {
                 t={t}
                 open={openIndex === index}
                 onToggle={() => setOpenIndex(openIndex === index ? null : index)}
+                onReplace={() => replaceOne(index)}
+                replacing={replacingIndex === index}
+                replaceError={replaceError?.index === index ? (t.errors[replaceError.code] ?? t.errors.failed) : ""}
               />
             ))}
           </section>

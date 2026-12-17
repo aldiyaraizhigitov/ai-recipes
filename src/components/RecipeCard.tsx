@@ -16,11 +16,18 @@ export function RecipeCard({
   t,
   open,
   onToggle,
+  onReplace,
+  replacing = false,
+  replaceError = "",
 }: {
   recipe: Recipe;
   t: Dict;
   open: boolean;
   onToggle: () => void;
+  // «Другой вариант»: есть только на странице подбора, в избранном и по ссылке кнопки нет.
+  onReplace?: () => void;
+  replacing?: boolean;
+  replaceError?: string;
 }) {
   const [favorites, setFavorites] = usePersistent("favorites", NO_FAVORITES);
   const [notice, setNotice] = useState("");
@@ -72,7 +79,7 @@ export function RecipeCard({
   const action = "rounded-full border border-line px-4 py-2 text-sm transition hover:border-foreground";
 
   return (
-    <article className="rounded-2xl border border-line">
+    <article aria-busy={replacing} className={`rounded-2xl border border-line transition ${replacing ? "animate-pulse opacity-60" : ""}`}>
       <button
         type="button"
         onClick={onToggle}
@@ -170,10 +177,20 @@ export function RecipeCard({
             <button type="button" onClick={copy} className={action}>
               {t.copy}
             </button>
+            {onReplace && (
+              <button type="button" onClick={onReplace} disabled={replacing} className={`${action} disabled:text-muted`}>
+                {replacing ? t.replacing : t.anotherOne}
+              </button>
+            )}
             <span className="text-sm text-muted" aria-live="polite">
               {notice}
             </span>
           </div>
+          {replaceError && (
+            <p role="alert" className="mt-3 text-sm text-accent">
+              {replaceError}
+            </p>
+          )}
         </div>
       )}
 
